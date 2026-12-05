@@ -46,9 +46,12 @@ def korunan_icerir_mi(yol: str | Path) -> bool:
     return any(_altinda_mi(p, k) or _altinda_mi(k, p) for k in _KORUNAN)
 
 
+# Korunan bir yolla birlikte geçtiğinde komutu engelleyen her türlü yazma/silme/çalıştırma ifadesi
 _YAZMA = re.compile(
-    r"(?<![\w-])(remove-item|ri|rm|del|erase|rd|rmdir|move-item|mv|move|set-content|out-file|"
-    r"clear-content|add-content|rename-item|ren|robocopy|clear-item|new-item)(?![\w-])|>",
+    r"(?<![\w-])(remove-item|ri|rm|del|delete|erase|rd|rmdir|rmtree|unlink|remove|move-item|mv|move|"
+    r"set-content|out-file|clear-content|add-content|rename-item|rename|ren|robocopy|xcopy|copy-item|copy|cp|"
+    r"clear-item|new-item|write|writealltext|mklink|python|py|pythonw|node|cmd|wsl|bash|powershell|pwsh|"
+    r"iex|invoke-expression|start-job|invoke-command)(?![\w-])|>",
     re.I,
 )
 _RISKLI = re.compile(
@@ -56,7 +59,9 @@ _RISKLI = re.compile(
     r"restart-computer|shutdown|reg|set-itemproperty|new-itemproperty|remove-itemproperty|"
     r"format|format-volume|diskpart|bcdedit|icacls|takeown|cipher|clear-recyclebin|"
     r"invoke-expression|iex|copy-item|move-item|robocopy|set-executionpolicy|"
-    r"disable-computerrestore|vssadmin|wmic|stop-service|set-service|uninstall-package)(?![\w-])|"
+    r"disable-computerrestore|vssadmin|wmic|stop-service|set-service|uninstall-package|"
+    r"delete|rmtree|unlink|python|py|pythonw|node|cmd|wsl|bash|powershell|pwsh|start-job|invoke-command|"
+    r"mv|move|ren|rename-item|set-content|out-file|clear-content|xcopy)(?![\w-])|"
     r"-enc(odedcommand)?\b",
     re.I,
 )

@@ -52,3 +52,32 @@ def test_onay_iste_fonksiyonu_cagirir():
         assert g.onay_iste("sil?") is True
     finally:
         g.set_onay_fonksiyonu(None)
+
+
+def test_dolayli_silme_yollari_engellenir():
+    belge = r"C:\Users\ozdem\OneDrive\Belgeler\x"
+    for komut in [
+        f'python -c "import shutil; shutil.rmtree(r\'{belge}\')"',
+        f"[IO.Directory]::Delete('{belge}', $true)",
+        f"(Get-Item '{belge}').Delete()",
+        f"cmd /c rmdir /s /q {belge}",
+        f"xcopy C:\temp\a {belge} /y",
+    ]:
+        assert g.powershell_degerlendir(komut) == "engel", komut
+
+
+def test_korunan_okuma_serbest_kalir():
+    assert g.powershell_degerlendir(r"Get-ChildItem C:\Users\ozdem\OneDrive\Belgeler") == "serbest"
+    assert g.powershell_degerlendir(r"Start-Process explorer C:\Users\ozdem\OneDrive\Belgeler") == "serbest"
+
+
+def test_dolayli_silme_korunmayan_yerde_onay_ister():
+    m = r"C:\Users\ozdem\OneDrive\Desktop\x"
+    for komut in [
+        f'python -c "import shutil; shutil.rmtree(r\'{m}\')"',
+        f"[IO.Directory]::Delete('{m}', $true)",
+        f"cmd /c rmdir /s /q {m}",
+        f"Set-Content {m}\a.txt 'x'",
+        f"Move-Item {m} C:\temp",
+    ]:
+        assert g.powershell_degerlendir(komut) == "onay", komut
