@@ -18,7 +18,7 @@ from jarvis.arac_kaydi import TUM_ARACLAR
 from jarvis.araclar import sistem, tarayici
 from jarvis.beyin import Beyin
 from jarvis.dinle import Dinleyici
-from jarvis.dongu import isle
+from jarvis.dongu import isle, uyandirma_ayikla
 from jarvis.konus import Konusmaci
 
 logging.getLogger("google_genai.models").setLevel(logging.ERROR)
@@ -83,7 +83,9 @@ def calistir(arayuz=None, sessiz_basla: bool = False) -> None:
                 arayuz.goster(oto=True)
             durum("dinliyor")
             bip(True)
-            metin = d.komut_al()
+            metin = uyandirma_ayikla(d.komut_al())
+            if not metin:  # sadece "Hey Jarvis" dendi: bir kez daha dinle
+                metin = uyandirma_ayikla(d.komut_al())
             bip(False)
             if not metin:
                 if arayuz:

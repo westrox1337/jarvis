@@ -9,4 +9,4 @@ tts_ses: Kore
 edge_ses: tr-TR-EmelNeural
 kisayol: ctrl+alt+j
 # "Hey Jarvis" hassasiyeti: düşük = daha kolay uyanır (yanlış uyanma artar). 0.2-0.6 arası.
-uyandirma_esigi: 0.5
+uyandirma_esigi: 0.3

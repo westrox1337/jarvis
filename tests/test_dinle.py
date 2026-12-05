@@ -80,3 +80,11 @@ def test_uyandirma_esigi_ayardan_gelir(monkeypatch):
 
 def test_ayarlar_uyandirma_esigi_varsayilan():
     assert 0 < ayarlar.yukle().uyandirma_esigi <= 0.5
+
+
+def test_uyandirma_kelimesi_komuttan_ayiklanir():
+    assert dongu.uyandirma_ayikla("Hey Jarvis not defterini aç") == "not defterini aç"
+    assert dongu.uyandirma_ayikla("hey jarvis") == ""
+    assert dongu.uyandirma_ayikla("Jarvis, saat kaç") == "saat kaç"
+    assert dongu.uyandirma_ayikla("hey carvis") == ""
+    assert dongu.uyandirma_ayikla("Spotify'ı aç") == "Spotify'ı aç"
