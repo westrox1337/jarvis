@@ -16,3 +16,4 @@ PyYAML
 pywebview
 psutil
 pytest
+ddgs

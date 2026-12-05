@@ -61,3 +61,10 @@ def test_gecmis_korunur():
     b.sor("ikinci soru")
     metinler = str(ist.icerikler[1])
     assert "birinci soru" in metinler and "ilk" in metinler
+
+
+def test_503_504_yedek_modele_gecer():
+    b, ist = _beyin([RuntimeError("503 UNAVAILABLE high demand"), "tamam"])
+    assert b.sor("x") == "tamam"
+    b2, _ = _beyin([RuntimeError("504 DEADLINE_EXCEEDED"), "olur"])
+    assert b2.sor("x") == "olur"

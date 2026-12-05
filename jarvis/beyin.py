@@ -30,7 +30,7 @@ class Beyin:
         self.a = ayarlar
         if istemci is None:
             from jarvis.istemci import yeni_istemci
-            istemci = yeni_istemci(ayarlar.gemini_api_key, 60000)
+            istemci = yeni_istemci(ayarlar.gemini_api_key, 25000)
         self.istemci = istemci
         self.araclar = araclar
         self.gecmis: list = []
@@ -70,6 +70,8 @@ class Beyin:
                     if model == self.a.ana_model:
                         self._ana_kapali_bitis = kota_bitisi(e)
                     continue
+                if any(k in str(e) for k in ("503", "504", "500", "UNAVAILABLE", "DEADLINE_EXCEEDED", "INTERNAL")):
+                    continue
                 if isinstance(e, (ConnectionError, OSError, TimeoutError)) or "connect" in str(e).lower():
                     return "İnternete bağlanamadım efendim."
                 return "Bir hata oldu efendim, tekrar dener misiniz?"
@@ -79,4 +81,4 @@ class Beyin:
             self.gecmis = list(yeni) + ([cevap_icerik] if cevap_icerik else [])
             self._kirp()
             return (r.text or "").strip() or "Tamamdır."
-        return "Bugünlük ücretsiz limit doldu efendim, biraz sonra tekrar deneyin."
+        return "Gemini şu an yoğun ya da ücretsiz limit doldu efendim, biraz sonra tekrar deneyin."
