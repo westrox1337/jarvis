@@ -1,6 +1,7 @@
 """Güvenlik katmanı: korunan klasörler, PowerShell filtresi, onay mekanizması."""
 import os
 import re
+import sys
 from pathlib import Path
 from typing import Callable, Literal
 
@@ -120,5 +121,6 @@ def onay_iste(aciklama: str) -> bool:
         return False
     try:
         return bool(_onay_fn(aciklama))
-    except Exception:
+    except Exception as e:
+        print(f"[onay] onay sorulamadı, iptal sayıldı: {e!r}", file=sys.stderr)
         return False

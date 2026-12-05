@@ -5,6 +5,7 @@ import re
 import sys
 import threading
 import wave
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from typing import Callable
 
@@ -62,7 +63,9 @@ class Konusmaci:
                     b.extend(parca["data"])
             return bytes(b)
 
-        mp3 = asyncio.run(al())
+        # ayrı thread: Playwright sync API bu thread'de çalışan bir event loop bırakıyor, asyncio.run orada patlar
+        with ThreadPoolExecutor(1) as ex:
+            mp3 = ex.submit(asyncio.run, al()).result()
         d = miniaudio.decode(mp3, output_format=miniaudio.SampleFormat.SIGNED16, nchannels=1, sample_rate=24000)
         return np.frombuffer(d.samples.tobytes(), dtype=np.int16), 24000
 

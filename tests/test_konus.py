@@ -60,3 +60,26 @@ def test_wav_ve_pcm_cozme():
     assert oran == 24000 and len(ses) == 100
     ses, oran = Konusmaci._coz(pcm, "audio/L16;codec=pcm;rate=24000")
     assert oran == 24000 and len(ses) == 100
+
+
+def test_edge_calisan_event_loop_icinde_de_sentezler(monkeypatch):
+    # Playwright sync API worker thread'de event loop bırakıyor; asyncio.run orada patlıyordu (18:12 kaydı)
+    import asyncio
+    import types
+    import edge_tts
+    import miniaudio
+
+    class SahteIletisim:
+        def __init__(self, *a, **k): pass
+        async def stream(self):
+            yield {"type": "audio", "data": b"mp3"}
+
+    monkeypatch.setattr(edge_tts, "Communicate", SahteIletisim)
+    monkeypatch.setattr(miniaudio, "decode", lambda b, **k: types.SimpleNamespace(samples=np.zeros(4, dtype=np.int16)))
+    k = Konusmaci(ayarlar.yukle(), istemci=object())
+
+    async def loop_icinde():
+        return k._edge_sentezle("merhaba")
+
+    ses, oran = asyncio.run(loop_icinde())
+    assert oran == 24000 and len(ses) == 4
