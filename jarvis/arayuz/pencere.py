@@ -74,10 +74,9 @@ class Arayuz:
         self._oto = oto and (self._oto or not self.gorunur)
         if not self.gorunur:
             try:
-                self.pencere.show()
+                self.pencere.show()      # Show + Activate (UI thread'inde): öne gelir
                 self.pencere.restore()
-                self.pencere.on_top = True   # öne getir
-                self.pencere.on_top = False
+                # on_top YAZMA: pywebview onu UI dışı thread'den GIL tutarak ayarlar -> pencere kilitlenir
             except Exception:
                 pass
             self.gorunur = True

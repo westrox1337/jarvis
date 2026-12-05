@@ -59,6 +59,20 @@ def test_uyaninca_acilir_is_bitince_gizlenir():
     assert p.gizleme == 1
 
 
+def test_goster_on_top_ozelligine_dokunmaz():
+    # on_top ayarı UI dışı thread'den GIL tutarak WinForms'a yazar -> kilitlenme (18:05 py-spy dökümü)
+    class OnTopYasak(GorunurPencere):
+        def restore(self): pass
+        def __setattr__(self, ad, deger):
+            if ad == "on_top":
+                self.__dict__["on_top_yazildi"] = True
+            super().__setattr__(ad, deger)
+    p = OnTopYasak()
+    Arayuz(p).goster(oto=True)
+    assert p.gosterim == 1
+    assert "on_top_yazildi" not in p.__dict__
+
+
 def test_elle_acilan_pencere_kendiliginden_gizlenmez():
     import time
     p = GorunurPencere()
