@@ -2,9 +2,9 @@
 korunan_klasorler:
   - C:\Users\ozdem\OneDrive\Belgeler
   - C:\Users\ozdem\jarvis
-ana_model: gemini-2.5-flash
-yedek_model: gemini-2.5-flash-lite
-tts_model: gemini-2.5-flash-preview-tts
+ana_model: gemini-flash-latest
+yedek_model: gemini-flash-lite-latest
+tts_model: gemini-3.8-flash-lite-tts
 tts_ses: Kore
 edge_ses: tr-TR-EmelNeural
 kisayol: ctrl+alt+j
