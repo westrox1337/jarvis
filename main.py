@@ -102,6 +102,10 @@ def calistir(arayuz=None, sessiz_basla: bool = False) -> None:
 
 def main() -> None:
     arkaplan = "--arkaplan" in sys.argv
+    if sys.stderr is None:  # pythonw: hatalar ve çökmeler logs\cikti.log'a
+        from jarvis import konsolsuz
+        konsolsuz.duzelt(str(ayarlar.KOK / "logs" / "cikti.log"))
+        print(f"--- Jarvis başladı {__import__('datetime').datetime.now():%Y-%m-%d %H:%M:%S} {sys.argv[1:]}", flush=True)
 
     if "--konsol" in sys.argv:
         try:
