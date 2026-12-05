@@ -83,3 +83,34 @@ def test_edge_calisan_event_loop_icinde_de_sentezler(monkeypatch):
 
     ses, oran = asyncio.run(loop_icinde())
     assert oran == 24000 and len(ses) == 4
+
+
+def test_edge_gecici_kopmada_tekrar_dener(monkeypatch):
+    # 18:35 kaydı: ConnectionClosedBeforeAudio (1006) komutu düşürüyordu
+    import time
+    import types
+    import edge_tts
+    import miniaudio
+
+    deneme = []
+
+    class Iletisim:
+        def __init__(self, *a, **k): pass
+        async def stream(self):
+            deneme.append(1)
+            if len(deneme) < 3:
+                raise RuntimeError("1006 closed before audio")
+            yield {"type": "audio", "data": b"mp3"}
+
+    monkeypatch.setattr(edge_tts, "Communicate", Iletisim)
+    monkeypatch.setattr(miniaudio, "decode", lambda b, **k: types.SimpleNamespace(samples=np.zeros(4, dtype=np.int16)))
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    ses, oran = Konusmaci(ayarlar.yukle(), istemci=object())._edge_sentezle("merhaba")
+    assert len(deneme) == 3 and len(ses) == 4
+
+
+def test_ses_tamamen_cikmazsa_konus_hata_firlatmaz(monkeypatch):
+    # onay sorusu sırasında TTS düşerse onay sessizce iptal oluyordu
+    k = Konusmaci(ayarlar.yukle(), istemci=object())
+    monkeypatch.setattr(k, "sentezle", HataVeren(RuntimeError("servis yok")))
+    k.konus("merhaba")  # hata yükselmemeli

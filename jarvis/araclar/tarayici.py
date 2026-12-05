@@ -21,12 +21,29 @@ def _baglam_al():
         _pw = sync_playwright().start()
     _baglam = _pw.chromium.launch_persistent_context(
         str(KOK / "tarayici_profili"), channel="msedge", headless=False,
-        locale="tr-TR", viewport=None, args=["--start-maximized"])
+        locale="tr-TR", viewport=None, args=["--start-maximized"],
+        permissions=["notifications"])  # izin sorma penceresi/şeridi tıklamaları engellemesin
     return _baglam
 
 
 def sayfa(url: str):
     """Verilen siteye ait açık sekmeyi döner, yoksa yeni sekmede açar."""
+    global _baglam
+    try:
+        return _sayfa(url)
+    except Exception as e:
+        if "closed" not in str(e).lower():  # yavaş ağ vb.: tarayıcıyı kapatıp açmanın faydası yok
+            raise
+        # kullanıcı Jarvis'in tarayıcısını kapattıysa bağlam ölü kalır: sıfırdan açıp bir kez daha dene
+        try:
+            _baglam.close()
+        except Exception:
+            pass
+        _baglam = None
+        return _sayfa(url)
+
+
+def _sayfa(url: str):
     b = _baglam_al()
     alan = url.split("/")[2]
     for s in b.pages:

@@ -4,6 +4,7 @@ from jarvis.araclar import tarayici
 from jarvis.araclar.tarayici import bekle, gonderim_aciklamasi
 
 URL = "https://web.whatsapp.com/"
+_ARAMA = "#side [contenteditable='true'], #side input[type='text']"
 _GIRIS = "WhatsApp'a giriş gerekli: Jarvis'in tarayıcısında çıkan QR kodu telefonundan okut (WhatsApp > Bağlı cihazlar)."
 
 
@@ -22,6 +23,11 @@ def whatsapp_okunmamis() -> str:
         s = _hazir_sayfa()
         if s is None:
             return _GIRIS
+        arama = s.locator(_ARAMA).first
+        if arama.count():
+            arama.click()  # önceki kişi araması liste filtreli bırakmasın
+            arama.press("Control+A")
+            arama.press("Backspace")
         bekle(0.5, 1.0)
         return "Sohbet listesi:\n" + s.inner_text("#pane-side")[:4000]
     except Exception as e:
@@ -33,13 +39,14 @@ def _sohbet_ac(kisi: str):
     s = _hazir_sayfa()
     if s is None:
         return _GIRIS
-    arama = s.locator("#side [contenteditable='true'], #side input[type='text']").first
+    arama = s.locator(_ARAMA).first
     arama.click()
     arama.press("Control+A")
     arama.press("Backspace")
     arama.type(kisi, delay=60)
     bekle(1.2, 2.0)
-    sonuc = s.locator("#pane-side [role='listitem'], #pane-side [role='row']").first
+    # arama sonuçlarında "Sohbetler"/"Ortak Gruplar" başlıkları da row; gerçek sohbet satırında span[title] var
+    sonuc = s.locator("#pane-side [role='row']:has(span[title]), #pane-side [role='listitem']:has(span[title])").first
     if sonuc.count() == 0:
         arama.press("Escape")
         return f"WhatsApp'ta kişi bulunamadı: {kisi}"
