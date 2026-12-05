@@ -66,3 +66,17 @@ def test_uyanma_kelimesi_ile_doner(monkeypatch):
     d = Dinleyici(ayarlar.yukle(), kisayol_kur=False)
     d._model = type("M", (), {"reset": lambda s: None, "predict": lambda s, b: {"hey_jarvis": 0.9}})()
     assert d.uyanmayi_bekle() == "uyandi"
+
+
+def test_uyandirma_esigi_ayardan_gelir(monkeypatch):
+    import jarvis.dinle as dn
+    monkeypatch.setattr(dn.sd, "InputStream", _SahteAkis)
+    a = ayarlar.yukle()
+    a.uyandirma_esigi = 0.2
+    d = Dinleyici(a, kisayol_kur=False)
+    d._model = type("M", (), {"reset": lambda s: None, "predict": lambda s, b: {"hey_jarvis": 0.3}})()
+    assert d.uyanmayi_bekle() == "uyandi"
+
+
+def test_ayarlar_uyandirma_esigi_varsayilan():
+    assert 0 < ayarlar.yukle().uyandirma_esigi <= 0.5

@@ -53,6 +53,8 @@ class Dinleyici:
         """'uyandi' (kelime/kısayol/düğme) ya da 'kesme' (kesme() True döndü, ör. yazılı komut geldi) döner."""
         model = self._uyandirma_modeli()
         model.reset()
+        esik = getattr(self.a, "uyandirma_esigi", 0.5)
+        en_yuksek, tepe, son_kayit = 0.0, 0, time.time()
         with sd.InputStream(samplerate=ORAN, channels=1, dtype="int16", blocksize=BLOK) as akis:
             while True:
                 if self._tetik.is_set():
@@ -62,8 +64,13 @@ class Dinleyici:
                     return "kesme"
                 blok, _ = akis.read(BLOK)
                 blok = blok[:, 0]
-                skor = model.predict(blok).get("hey_jarvis", 0.0)
-                if skor >= 0.5:
+                skor = float(model.predict(blok).get("hey_jarvis", 0.0))
+                en_yuksek, tepe = max(en_yuksek, skor), max(tepe, int(np.abs(blok).max()))
+                if time.time() - son_kayit >= 1.0:  # tanı: belirgin skorları kaydet
+                    if en_yuksek >= 0.05:
+                        print(f"[uyandirma] skor={en_yuksek:.2f} esik={esik} ses_tepe={tepe}", file=sys.stderr, flush=True)
+                    en_yuksek, tepe, son_kayit = 0.0, 0, time.time()
+                if skor >= esik:
                     model.reset()
                     return "uyandi"
 

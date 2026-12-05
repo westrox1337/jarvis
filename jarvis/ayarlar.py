@@ -21,6 +21,7 @@ class Ayarlar:
     tts_ses: str
     edge_ses: str
     kisayol: str
+    uyandirma_esigi: float = 0.5
     kok: Path = field(default=KOK)
 
 
@@ -39,5 +40,6 @@ def yukle(kok: Path = KOK) -> Ayarlar:
         tts_ses=c.get("tts_ses", "Kore"),
         edge_ses=c.get("edge_ses", "tr-TR-EmelNeural"),
         kisayol=c.get("kisayol", "ctrl+alt+j"),
+        uyandirma_esigi=float(c.get("uyandirma_esigi", 0.5)),
         kok=kok,
     )
