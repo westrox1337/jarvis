@@ -149,6 +149,8 @@ def main() -> None:
         arayuz.api.dinle()
 
     def arka_plan() -> None:
+        from jarvis.arayuz import bekci
+        bekci.baslat("JARVIS")
         try:
             import keyboard
             keyboard.add_hotkey(PANEL_KISAYOLU, arayuz.ac_kapa)
