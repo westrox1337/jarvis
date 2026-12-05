@@ -1,4 +1,3 @@
 @echo off
 cd /d "%~dp0"
-set PYTHONUTF8=1
-start "" ".venv\Scripts\pythonw.exe" main.py
+start "" ".venv\Scripts\pythonw.exe" -X utf8 main.py

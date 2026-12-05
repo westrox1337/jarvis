@@ -17,3 +17,5 @@ pywebview
 psutil
 pytest
 ddgs
+pystray
+pillow

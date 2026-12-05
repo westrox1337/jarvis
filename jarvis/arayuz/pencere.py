@@ -39,8 +39,13 @@ class _Api:
 
 
 class Arayuz:
-    def __init__(self, pencere):
+    def __init__(self, pencere, gizleme_suresi: float = 15.0):
         self.pencere = pencere
+        self.gizleme_suresi = gizleme_suresi
+        self.cikis_istendi = False
+        self.gorunur = False
+        self._oto = False
+        self._gizle_zamanlayici: threading.Timer | None = None
         self.api = _Api(self)
         self.kuyruk: "queue.Queue[str]" = queue.Queue()
         self.konusmaci = None
@@ -62,8 +67,52 @@ class Arayuz:
         except Exception:
             pass
 
+    # --- görünürlük ---
+    def goster(self, oto: bool = False) -> None:
+        """Pencereyi gösterir. oto=True: uyandırma ile açıldı, iş bitince kendiliğinden gizlenir."""
+        self._iptal_gizle()
+        self._oto = oto and (self._oto or not self.gorunur)
+        if not self.gorunur:
+            try:
+                self.pencere.show()
+                self.pencere.restore()
+                self.pencere.on_top = True   # öne getir
+                self.pencere.on_top = False
+            except Exception:
+                pass
+            self.gorunur = True
+
+    def gizle(self) -> None:
+        self._iptal_gizle()
+        self._oto = False
+        try:
+            self.pencere.hide()
+        except Exception:
+            pass
+        self.gorunur = False
+
+    def ac_kapa(self) -> None:
+        self.gizle() if self.gorunur else self.goster(oto=False)
+
+    def kapaniyor(self) -> bool:
+        """Pencerenin X düğmesi: çıkış istenmediyse kapatmak yerine gizler."""
+        if self.cikis_istendi:
+            return True
+        self.gizle()
+        return False
+
+    def _iptal_gizle(self) -> None:
+        if self._gizle_zamanlayici is not None:
+            self._gizle_zamanlayici.cancel()
+            self._gizle_zamanlayici = None
+
     def durum(self, ad: str) -> None:
         self._gonder("durum", ad=ad)
+        self._iptal_gizle()
+        if ad == "bekliyor" and self._oto and self.gorunur:
+            self._gizle_zamanlayici = threading.Timer(self.gizleme_suresi, self.gizle)
+            self._gizle_zamanlayici.daemon = True
+            self._gizle_zamanlayici.start()
 
     def mesaj(self, kim: str, metin: str) -> None:
         self._gonder("mesaj", kim=kim, metin=metin)
@@ -78,6 +127,7 @@ class Arayuz:
         """Onay kartını gösterir, açıklamayı okur; Evet/Hayır düğmesi ya da sesli cevap (hangisi önce)."""
         self._onay_olay.clear()
         self._onay_cevap = False
+        self.goster(oto=True)
         self._gonder("onay", metin=aciklama)
         self.mesaj("sistem", aciklama)
         try:

@@ -38,3 +38,52 @@ def test_onay_sesli_cevap():
     a.bagla(konusmaci=type("K", (), {"konus": lambda s, m: None})(),
             dinleyici=type("D", (), {"komut_al": lambda s, zaman_asimi=6.0: "hayır"})())
     assert a.onay_sor("Gönderilsin mi?") is False
+
+
+class GorunurPencere(SahtePencere):
+    def __init__(self):
+        super().__init__()
+        self.gosterim, self.gizleme = 0, 0
+    def show(self): self.gosterim += 1
+    def hide(self): self.gizleme += 1
+
+
+def test_uyaninca_acilir_is_bitince_gizlenir():
+    import time
+    p = GorunurPencere()
+    a = Arayuz(p, gizleme_suresi=0.1)
+    a.goster(oto=True)
+    assert p.gosterim == 1
+    a.durum("bekliyor")
+    time.sleep(0.3)
+    assert p.gizleme == 1
+
+
+def test_elle_acilan_pencere_kendiliginden_gizlenmez():
+    import time
+    p = GorunurPencere()
+    a = Arayuz(p, gizleme_suresi=0.1)
+    a.goster(oto=False)
+    a.durum("bekliyor")
+    time.sleep(0.3)
+    assert p.gizleme == 0
+
+
+def test_yeni_is_gelince_gizleme_iptal():
+    import time
+    p = GorunurPencere()
+    a = Arayuz(p, gizleme_suresi=0.2)
+    a.goster(oto=True)
+    a.durum("bekliyor")
+    a.durum("dinliyor")
+    time.sleep(0.35)
+    assert p.gizleme == 0
+
+
+def test_kapatma_dugmesi_gizler_cikmaz():
+    p = GorunurPencere()
+    a = Arayuz(p)
+    assert a.kapaniyor() is False
+    assert p.gizleme == 1
+    a.cikis_istendi = True
+    assert a.kapaniyor() is True

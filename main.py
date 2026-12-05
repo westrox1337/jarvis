@@ -1,4 +1,9 @@
-"""Jarvis başlatıcı. Varsayılan: HUD penceresi. '--konsol' ile pencere olmadan çalışır."""
+"""Jarvis başlatıcı.
+
+  python main.py             -> paneli açık başlatır
+  python main.py --arkaplan  -> gizli başlar ("Hey Jarvis" / Ctrl+Alt+J ile panel açılır)
+  python main.py --konsol    -> pencere olmadan, konsolda çalışır
+"""
 import logging
 import os
 import sys
@@ -8,7 +13,7 @@ import traceback
 import numpy as np
 import sounddevice as sd
 
-from jarvis import ayarlar, guvenlik, kayitci
+from jarvis import ayarlar, guvenlik, kayitci, tek_ornek
 from jarvis.arac_kaydi import TUM_ARACLAR
 from jarvis.araclar import sistem, tarayici
 from jarvis.beyin import Beyin
@@ -17,6 +22,7 @@ from jarvis.dongu import isle
 from jarvis.konus import Konusmaci
 
 logging.getLogger("google_genai.models").setLevel(logging.ERROR)
+PANEL_KISAYOLU = "ctrl+alt+h"
 
 
 def bip(yukari: bool = True) -> None:
@@ -32,7 +38,19 @@ def bip(yukari: bool = True) -> None:
         pass
 
 
-def calistir(arayuz=None) -> None:
+def pencere_olcusu() -> dict:
+    """Pencereyi görev çubuğunu hesaba katarak ekrana sığdırır ve ortalar."""
+    import ctypes
+    from ctypes import wintypes
+    alan = wintypes.RECT()
+    ctypes.windll.user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(alan), 0)  # SPI_GETWORKAREA
+    olcek = ctypes.windll.shcore.GetScaleFactorForDevice(0) / 100 if hasattr(ctypes.windll, "shcore") else 1.0
+    gen, yuk = (alan.right - alan.left) / olcek, (alan.bottom - alan.top) / olcek
+    w, h = int(min(1280, gen * 0.9)), int(min(800, yuk * 0.9))
+    return {"width": w, "height": h, "x": int(alan.left / olcek + (gen - w) / 2), "y": int(alan.top / olcek + (yuk - h) / 2)}
+
+
+def calistir(arayuz=None, sessiz_basla: bool = False) -> None:
     a = ayarlar.yukle()
     seviye = arayuz.seviye if arayuz else None
     durum = arayuz.durum if arayuz else (lambda ad: print(f"[{ad}]"))
@@ -48,10 +66,11 @@ def calistir(arayuz=None) -> None:
     durum("baslatiliyor")
     sistem._uygulamalar()  # uygulama listesini önceden yükle
     d._uyandirma_modeli()
-    durum("konusuyor")
     if arayuz:
         arayuz.mesaj("jarvis", "Sistemler hazır efendim.")
-    k.konus("Sistemler hazır efendim.")
+    if not sessiz_basla:
+        durum("konusuyor")
+        k.konus("Sistemler hazır efendim.")
 
     while True:
         try:
@@ -60,6 +79,8 @@ def calistir(arayuz=None) -> None:
             if sonuc == "kesme":
                 isle(arayuz.kuyruk.get(), b, k, arayuz)
                 continue
+            if arayuz:
+                arayuz.goster(oto=True)
             durum("dinliyor")
             bip(True)
             metin = d.komut_al()
@@ -80,6 +101,8 @@ def calistir(arayuz=None) -> None:
 
 
 def main() -> None:
+    arkaplan = "--arkaplan" in sys.argv
+
     if "--konsol" in sys.argv:
         try:
             calistir(None)
@@ -90,18 +113,49 @@ def main() -> None:
             os._exit(0)
 
     import webview
+    from jarvis.arayuz import simge
     from jarvis.arayuz.pencere import Arayuz
 
+    kutu: dict = {}
+
+    def mesaj_geldi(m: str) -> None:  # ikinci açılış -> paneli göster
+        if m == "goster" and "arayuz" in kutu:
+            kutu["arayuz"].goster(oto=False)
+
+    if not tek_ornek.baslat(mesaj_geldi):
+        tek_ornek.gonder("goster")  # zaten çalışıyor: onun panelini aç
+        return
+
     html = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jarvis", "arayuz", "hud.html")
-    pencere = webview.create_window("JARVIS", html, width=1280, height=780, min_size=(900, 600),
-                                    background_color="#04070c")
+    pencere = webview.create_window("JARVIS", html, min_size=(900, 560), background_color="#04070c",
+                                    hidden=True, **pencere_olcusu())
     arayuz = Arayuz(pencere)
+    kutu["arayuz"] = arayuz
     pencere.expose(arayuz.api.yaz, arayuz.api.dinle, arayuz.api.onay, arayuz.api.sus, arayuz.api.sistem)
+    pencere.events.closing += arayuz.kapaniyor
 
-    def arka_plan():
-        threading.Thread(target=calistir, args=(arayuz,), daemon=True).start()
+    def cikis() -> None:
+        arayuz.cikis_istendi = True
+        os._exit(0)
 
-    pencere.events.closed += lambda: os._exit(0)
+    def dinle() -> None:
+        arayuz.goster(oto=True)
+        arayuz.api.dinle()
+
+    def arka_plan() -> None:
+        try:
+            import keyboard
+            keyboard.add_hotkey(PANEL_KISAYOLU, arayuz.ac_kapa)
+        except Exception as e:
+            print(f"panel kısayolu kurulamadı: {e}", file=sys.stderr)
+        try:
+            simge.tepsi_baslat(goster=lambda: arayuz.goster(oto=False), dinle=dinle, cikis=cikis)
+        except Exception as e:
+            print(f"tepsi simgesi kurulamadı: {e}", file=sys.stderr)
+        if not arkaplan:
+            arayuz.goster(oto=False)
+        threading.Thread(target=calistir, args=(arayuz, arkaplan), daemon=True).start()
+
     webview.start(arka_plan, gui="edgechromium")
     os._exit(0)
 

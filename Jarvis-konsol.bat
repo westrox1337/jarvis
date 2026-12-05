@@ -1,5 +1,4 @@
 @echo off
 cd /d "%~dp0"
-set PYTHONUTF8=1
-".venv\Scripts\python.exe" main.py --konsol
+".venv\Scripts\python.exe" -X utf8 main.py --konsol
 pause
