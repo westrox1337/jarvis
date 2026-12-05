@@ -3,7 +3,7 @@ SpeechRecognition
 sounddevice
 numpy
 openwakeword
-onnxruntime
+onnxruntime==1.20.1
 edge-tts
 miniaudio
 keyboard

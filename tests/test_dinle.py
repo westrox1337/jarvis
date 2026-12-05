@@ -1,0 +1,39 @@
+from jarvis import ayarlar, dongu
+from jarvis.dinle import Dinleyici
+
+
+class SahteBeyin:
+    def __init__(self): self.sorular = []
+    def sor(self, m): self.sorular.append(m); return "tamam"
+
+
+class SahteKonusmaci:
+    def __init__(self): self.soylenen = []
+    def konus(self, m): self.soylenen.append(m)
+
+
+def test_bos_metin_yoksayilir():
+    b, k = SahteBeyin(), SahteKonusmaci()
+    dongu.isle("", b, k)
+    dongu.isle("   ", b, k)
+    assert b.sorular == [] and k.soylenen == []
+
+
+def test_metin_beyne_gider_cevap_soylenir():
+    b, k = SahteBeyin(), SahteKonusmaci()
+    dongu.isle("not defteri aç", b, k)
+    assert b.sorular == ["not defteri aç"] and k.soylenen == ["tamam"]
+
+
+def test_evet_hayir_sor(monkeypatch):
+    d = Dinleyici(ayarlar.yukle(), kisayol_kur=False)
+    monkeypatch.setattr(d, "komut_al", lambda zaman_asimi=6.0: "evet gönder")
+    assert d.evet_hayir_sor() is True
+    monkeypatch.setattr(d, "komut_al", lambda zaman_asimi=6.0: "")
+    assert d.evet_hayir_sor() is False
+
+
+def test_sessizlik_esigi():
+    from jarvis.dinle import _esik
+    assert _esik([100, 120, 80]) >= 300
+    assert _esik([1000, 1000]) == 3000
