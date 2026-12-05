@@ -49,20 +49,23 @@ class Dinleyici:
             self.seviye_fn(min(1.0, rms / 4000))
         return rms
 
-    def uyanmayi_bekle(self) -> None:
+    def uyanmayi_bekle(self, kesme: Callable[[], bool] | None = None) -> str:
+        """'uyandi' (kelime/kısayol/düğme) ya da 'kesme' (kesme() True döndü, ör. yazılı komut geldi) döner."""
         model = self._uyandirma_modeli()
         model.reset()
         with sd.InputStream(samplerate=ORAN, channels=1, dtype="int16", blocksize=BLOK) as akis:
             while True:
                 if self._tetik.is_set():
                     self._tetik.clear()
-                    return
+                    return "uyandi"
+                if kesme is not None and kesme():
+                    return "kesme"
                 blok, _ = akis.read(BLOK)
                 blok = blok[:, 0]
                 skor = model.predict(blok).get("hey_jarvis", 0.0)
                 if skor >= 0.5:
                     model.reset()
-                    return
+                    return "uyandi"
 
     def komut_al(self, zaman_asimi: float = 8.0) -> str:
         """Konuşmayı kaydeder (1.2 sn sessizlikte durur) ve Türkçe yazıya çevirir. Anlaşılmazsa ''."""
